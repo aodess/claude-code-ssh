@@ -1,0 +1,10 @@
+#!/command/with-contenv bash
+# 07.12.2026 (aodess): фоновые задачи воркспейса переживают перезапуск контейнера.
+# Если на томе есть исполняемый /data/startup.sh — s6 запускает его от claude и
+# поднимает заново, если он упал. Сам скрипт живёт на томе: правится без пересборки.
+exec 2>&1
+if [ -x /data/startup.sh ]; then
+    cd /data
+    exec s6-setuidgid claude env HOME=/data/home /data/startup.sh
+fi
+exec sleep infinity
