@@ -138,8 +138,9 @@ if [ -d "${BUILD_HOME}/.local/share/claude" ]; then
         mkdir -p "${DATA_HOME}/.local/bin" "${DATA_HOME}/.local/share"
         # Force-copy bin and share to update symlinks and version files
         cp -af "${BUILD_HOME}/.local/bin/." "${DATA_HOME}/.local/bin/"
-        cp -af "${BUILD_HOME}/.local/share/claude" "${DATA_HOME}/.local/share/"
-        chown -R "${CLAUDE_USER}:${CLAUDE_USER}" "${DATA_HOME}/.local"
+        # 08.12.2026 (aodess): share/claude на том НЕ копируем — ссылка в bin указывает на
+        # /home/claude/.local/share/claude/versions/... внутри образа; копия на томе (~290 МБ) не использовалась.
+        chown -R "${CLAUDE_USER}:${CLAUDE_USER}" "${DATA_HOME}/.local/bin"
         log "  Claude Code updated: $(readlink "${DATA_HOME}/.local/bin/claude")"
     else
         log "  Claude Code already up to date."
