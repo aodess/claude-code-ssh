@@ -311,11 +311,17 @@ if [ -n "${GITHUB_TOKEN:-}" ]; then
     log "  GITHUB_TOKEN configured (fine-grained PAT)."
 else
     # No token — set up gh CLI as credential helper for manual 'gh auth login'
-    su -s /bin/bash "${CLAUDE_USER}" -c '
-        git config --global credential.https://github.com.helper "!/usr/bin/gh auth git-credential"
-        git config --global credential.https://gist.github.com.helper "!/usr/bin/gh auth git-credential"
-    ' 2>/dev/null
-    log "  Git credential helper configured (gh auth). Run 'gh auth login' to authenticate."
+    # 08.12.2026 (aodess): --replace-all и «|| warn» — на томе в ~/.gitconfig уже несколько
+    # значений helper (gh auth setup-git); git config без --replace-all выходит с кодом 5,
+    # set -e обрывал init-setup, и sshd не стартовал. Эта настройка не должна ронять вход по SSH.
+    if su -s /bin/bash "${CLAUDE_USER}" -c '
+        git config --global --replace-all credential.https://github.com.helper "!/usr/bin/gh auth git-credential" &&
+        git config --global --replace-all credential.https://gist.github.com.helper "!/usr/bin/gh auth git-credential"
+    ' 2>/dev/null; then
+        log "  Git credential helper configured (gh auth). Run 'gh auth login' to authenticate."
+    else
+        warn "Git credential helper not configured (git config failed) — continuing."
+    fi
 fi
 
 # ==============================================================================
