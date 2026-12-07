@@ -5,6 +5,6 @@
 exec 2>&1
 if [ -x /data/startup.sh ]; then
     cd /data
-    exec s6-setuidgid claude env HOME=/data/home /data/startup.sh
+    exec /command/s6-setuidgid claude env HOME=/data/home /data/startup.sh
 fi
 exec sleep infinity
