@@ -4,7 +4,10 @@
 # PID 1: s6-overlay v3
 # ==============================================================================
 
-FROM node:24-slim AS base
+# 18.12.2026: base pinned to exactly what production has been running (Node 24.23.0, Debian 12 bookworm,
+# Python 3.11). A floating "24-slim" could move to a newer Debian with another Python, and then the Python
+# libraries on the /data volume (python3.11 paths) would silently disappear for every agent.
+FROM node:24.23.0-bookworm-slim AS base
 
 # ---------- build args --------------------------------------------------------
 ARG S6_OVERLAY_VERSION=3.2.0.2
@@ -34,6 +37,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen \
     && locale-gen \
     && rm -rf /var/lib/apt/lists/*
+
+# ---------- Python libraries of the workspace agents (18.12.2026) -------------
+# These ~1.3 GB (141 packages: opencv, scipy, onnxruntime, ffmpeg binary, pyrogram, ...) used to live on the
+# 5 GB /data volume (pip install --user) and kept it 95-98% full. Baked into the image they take no volume space.
+# workspace-requirements.txt = `pip freeze --user --all` of the volume on 18.12.2026, installed with --no-deps
+# so the set is exactly what the agents had. Adding a library later: `pip install --user X` still works
+# (goes to /data); put it into workspace-requirements.txt at the next image update to move it off the volume.
+# python3-venv: lets agents create virtualenvs in /tmp (the rule: builds and venvs live in /tmp, not on /data).
+# hadolint ignore=DL3008,DL3013,DL3042
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3 \
+        python3-pip \
+        python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+COPY workspace-requirements.txt /tmp/workspace-requirements.txt
+# hadolint ignore=DL3013,DL3042
+RUN python3 -m pip install --no-cache-dir --break-system-packages --no-deps --root-user-action=ignore \
+        -r /tmp/workspace-requirements.txt \
+    && rm -f /tmp/workspace-requirements.txt \
+    && python3 -s -c "import cv2, scipy, numpy, pandas, onnxruntime, av, PIL, matplotlib, pyrogram, telethon, ccxt, aiohttp, sqlalchemy, cryptography; print('workspace python libs ok')"
 
 # ---------- GitHub CLI --------------------------------------------------------
 RUN install -m 0755 -d /etc/apt/keyrings \
