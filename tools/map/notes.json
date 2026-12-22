@@ -1,0 +1,26 @@
+{
+ "__config": {
+  "dirs": ["."],
+  "collapse": ["fail2ban"],
+  "skip": ["^docs", "^tools/map", "^\\.github"],
+  "extra": ["^Dockerfile$", "^railway\\.json$", "^sshd_config$", "^tmux\\.conf$", "^banner\\.txt$", "^workspace-requirements\\.txt$", "^scripts/.*\\.sh$", "^s6-overlay/s6-rc\\.d/[^/]+/(run|up)$", "^fail2ban/"],
+  "pyRoots": [""],
+  "apiPrefix": "/api/",
+  "check": "сборка образа сценарием GitHub docker-build (запускается при push в master)",
+  "groups": [["s6", "^s6-overlay/"], ["scripts", "^scripts/"], ["image", "^[^/]+$|^fail2ban"]]
+ },
+ "Dockerfile": "Образ рабочего сервера: Debian 12, Node 24, Python 3.11 с библиотеками агентов, GitHub CLI, Claude Code, SSH. Базовый образ закреплён точной версией — не менять на «плавающую».",
+ "railway.json": "Сборка по Dockerfile и список файлов, правка которых пересобирает сервер (`watchPatterns`).",
+ "sshd_config": "Настройки входа по SSH: только по ключу, без паролей.",
+ "tmux.conf": "Настройки tmux (сессии, которые переживают обрыв связи).",
+ "banner.txt": "Приветствие при входе по SSH.",
+ "workspace-requirements.txt": "Список библиотек Python, встроенных в образ (141 пакет на 18.12.2026). Новую библиотеку дописать сюда — попадёт в образ при следующей пересборке; сама правка этого файла сервер не пересобирает.",
+ "fail2ban/*": "Защита от подбора ключа: блокировка адресов после неудачных входов.",
+ "scripts/init-setup.sh": "Разовая настройка при каждом старте сервера: папки на диске /data, ключи SSH, домашняя папка /data/home, доступ к GitHub, часовой пояс. Безопасно выполнять повторно.",
+ "scripts/stderr-to-json.sh": "Переводит строки ошибок в вид, который понимает журнал Railway.",
+ "s6-overlay/s6-rc.d/init-setup/up": "Запуск разовой настройки (scripts/init-setup.sh) до всех служб.",
+ "s6-overlay/s6-rc.d/sshd/run": "Служба SSH — через неё коннектор выполняет команды.",
+ "s6-overlay/s6-rc.d/syslog/run": "Служба журнала входов (нужна защите от подбора).",
+ "s6-overlay/s6-rc.d/fail2ban/run": "Служба защиты от подбора ключа.",
+ "s6-overlay/s6-rc.d/volume-startup/run": "Запускает /data/startup.sh с диска (фоновые задачи сервера) и поднимает его заново, если упал. Сам сценарий лежит на диске и правится без пересборки."
+}
